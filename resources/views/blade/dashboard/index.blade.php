@@ -20,49 +20,16 @@
          Wider columns just balloon the label / badge whitespace.
        - Companies / Locations / Categories are summary tables at
          their natural col-md-6. --}}
+{{-- Minimal dashboard: only Assets by Status and Categories are shown.
+     Recent Activity, Today Calendar, Low Stock, Needs Attention and
+     the Locations/Companies summaries are intentionally not rendered.
+     Their components still exist in this folder, so re-adding one is
+     a one-line change here. --}}
 <div class="row dashboard-row-eq dashboard-row-compact">
 
-    @can('canViewUsersAndCheckoutables')
-        <div class="col-md-8">
-            <x-dashboard.recent-activity/>
-        </div>
-        <div class="col-md-4">
-            <x-dashboard.today-calendar/>
-        </div>
-    @endcan
-
     @can('view', \App\Models\Asset::class)
-        <div class="col-md-4">
-            <x-dashboard.assets-by-status/>
-        </div>
-    @endcan
-
-    @if (Gate::allows('view', \App\Models\Consumable::class)
-         || Gate::allows('view', \App\Models\Accessory::class)
-         || Gate::allows('view', \App\Models\Component::class)
-         || Gate::allows('view', \App\Models\AssetModel::class)
-         || Gate::allows('view', \App\Models\License::class))
-        <div class="col-md-4">
-            <x-dashboard.low-stock/>
-        </div>
-    @endif
-
-    @can('canViewUsersAndCheckoutables')
-        <div class="col-md-4">
-            {{-- Lazy Livewire component so the eight count queries
-                 that back this widget don't sit on the dashboard's
-                 critical render path. Rendered as a placeholder on
-                 first paint. Livewire fires a follow-up XHR to
-                 hydrate the real counts. --}}
-            <livewire:needs-attention/>
-        </div>
-
         <div class="col-md-6">
-            @if (($snipeSettings->scope_locations_fmcs != '1') && ($snipeSettings->full_multiple_companies_support == '1'))
-                <x-dashboard.companies-summary/>
-            @else
-                <x-dashboard.locations-summary/>
-            @endif
+            <x-dashboard.assets-by-status/>
         </div>
     @endcan
 

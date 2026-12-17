@@ -45,18 +45,6 @@
         <x-dashboard.index />
     @endif
 
-    {{-- Adjust-quantity modal wiring for the low-stock widget's
-         inline replenish button. Same shared modal used on the
-         accessories / consumables / components index and view pages.
-         Included whenever the viewer can update any of the three item
-         types (one of those grants is what makes the button actually
-         appear in the widget). --}}
-    @if (Gate::allows('update', \App\Models\Consumable::class)
-         || Gate::allows('update', \App\Models\Accessory::class)
-         || Gate::allows('update', \App\Models\Component::class))
-        <x-modals.adjust-quantity/>
-    @endif
-
 </x-container>
 
 @stop
@@ -64,87 +52,6 @@
 @section('moar_scripts')
 @include ('partials.bootstrap-table', ['simple_view' => true, 'nopages' => true])
 
-        @can('canViewUsersAndCheckoutables')
-            {{-- Today widget for the dashboard. Reuses the main calendar
-                 bundle. Initializes into listUpcoming view (rolling 7
-                 days from today). No URL sync (widgets don't own the
-                 page URL), no filter buttons (too tight for the
-                 dashboard column), no toolbar (title suffices). Users
-                 who want to filter head over to the full /calendar
-                 page. Gate matches the widget component's own gate so
-                 the JS bundle loads for every viewer the component
-                 renders for, otherwise the widget div stays empty.
-                 See resources/views/blade/dashboard/today-calendar.blade.php. --}}
-            <script src="{{ url(mix('js/dist/snipeit-calendar.js')) }}" nonce="{{ csrf_token() }}"></script>
-            <script nonce="{{ csrf_token() }}">
-                document.addEventListener('DOMContentLoaded', function () {
-                    // Format list-view day-group labels. Compares the
-                    // group's date to today's local Y-M-D so the
-                    // "Today" / "Tomorrow" swap survives a browser
-                    // timezone that's east/west of UTC. Anything beyond
-                    // tomorrow falls back to FC's own locale-aware
-                    // default via arg.text.
-                    var upcomingDayFormat = function (arg) {
-                        var d = arg.date;
-                        var localYmd = d.year + '-' + String(d.month + 1).padStart(2, '0') + '-' + String(d.day).padStart(2, '0');
-                        var today = new Date();
-                        var todayYmd = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
-                        var tomorrow = new Date(today.getTime() + 86400000);
-                        var tomorrowYmd = tomorrow.getFullYear() + '-' + String(tomorrow.getMonth() + 1).padStart(2, '0') + '-' + String(tomorrow.getDate()).padStart(2, '0');
-                        if (localYmd === todayYmd) return '{{ trans('general.calendar_today') }}';
-                        if (localYmd === tomorrowYmd) return '{{ trans('general.calendar_tomorrow') }}';
-                        return arg.text;
-                    };
-
-                    window.snipeitCalendar.init('dashboard-today-calendar', {
-                        events: '{{ route('api.calendar.events') }}',
-                        // Rolling 7-day list starting today (not listWeek,
-                        // which starts on the week's Sunday/Monday and
-                        // would show yesterday on a Tuesday). Keeps the
-                        // widget useful when today itself is empty by
-                        // pulling in tomorrow through 6 days out.
-                        initialView: 'listUpcoming',
-                        views: {
-                            listUpcoming: {
-                                type: 'list',
-                                duration: {days: 7},
-                            },
-                        },
-                        // Left side gets the "Today" / "Tomorrow" /
-                        // weekday-default swap. Right side stays a full
-                        // human-readable date ("August 14, 2026") so
-                        // the viewer can see the actual calendar day
-                        // even when the left label is relative.
-                        listDayFormat: upcomingDayFormat,
-                        listDaySideFormat: {
-                            month: 'long',
-                            day: 'numeric',
-                            year: 'numeric',
-                        },
-                        headerToolbar: false,
-                        direction: '{{ \App\Helpers\Helper::determineLanguageDirection() }}',
-                        locale: '{{ str_replace('_', '-', app()->getLocale()) }}',
-                        urlState: false,
-                        limit: 10,
-                        onFetchMeta: function (meta) {
-                            var more = document.getElementById('dashboard-today-more');
-                            var link = document.getElementById('dashboard-today-more-link');
-                            if (!more || !link) {
-                                return;
-                            }
-                            if (meta.truncated) {
-                                var remaining = Math.max(0, meta.total - meta.returned);
-                                link.textContent = '{{ trans('general.calendar_upcoming_more') }}'.replace(':count', String(remaining));
-                                more.style.display = '';
-                            }
-                            else {
-                                more.style.display = 'none';
-                            }
-                        },
-                    });
-                });
-            </script>
-        @endcan
 @stop
 
 @push('js')
@@ -222,4 +129,33 @@
         last = current;
     });
 </script>
+@endpush
+
+@push('css')
+<style>
+    /* Modern dashboard look: soft rounded cards, muted palette. */
+    .content-wrapper { background: #f4f6fb; }
+    .content-wrapper .box {
+        border: 0; border-top: 0; border-radius: 12px;
+        box-shadow: 0 1px 3px rgba(16, 24, 40, .08), 0 1px 2px rgba(16, 24, 40, .04);
+    }
+    .content-wrapper .box .box-header { border-bottom: 1px solid #eef0f6; border-radius: 12px 12px 0 0; }
+    .content-wrapper .box .box-title { font-weight: 600; color: #1f2937; }
+    .dashboard.small-box {
+        border-radius: 12px; border: 0; overflow: hidden;
+        box-shadow: 0 1px 3px rgba(16, 24, 40, .12);
+        transition: transform .15s ease, box-shadow .15s ease;
+    }
+    .dashboard.small-box:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(16, 24, 40, .16); }
+    .dashboard.small-box .small-box-footer { background: rgba(0, 0, 0, .12); }
+    .dashboard.small-box.bg-teal       { background: linear-gradient(135deg, #14b8a6, #0d9488) !important; }
+    .dashboard.small-box.bg-maroon     { background: linear-gradient(135deg, #f43f5e, #e11d48) !important; }
+    .dashboard.small-box.bg-orange     { background: linear-gradient(135deg, #f59e0b, #d97706) !important; }
+    .dashboard.small-box.bg-purple     { background: linear-gradient(135deg, #8b5cf6, #7c3aed) !important; }
+    .dashboard.small-box.bg-yellow     { background: linear-gradient(135deg, #38bdf8, #0284c7) !important; color: #fff !important; }
+    .dashboard.small-box.bg-light-blue { background: linear-gradient(135deg, #6366f1, #4f46e5) !important; }
+    [data-theme="dark"] .content-wrapper { background: inherit; }
+    [data-theme="dark"] .content-wrapper .box .box-title { color: inherit; }
+    [data-theme="dark"] .content-wrapper .box .box-header { border-bottom-color: rgba(255, 255, 255, .08); }
+</style>
 @endpush
